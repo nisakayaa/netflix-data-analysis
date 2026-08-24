@@ -1,41 +1,18 @@
-# Netflix Data Analysis
+# Netflix Catalog Analysis
 
-Netflix kataloğundaki ~8800 başlığı (film + dizi) inceleyip platformun içerik stratejisini anlamaya çalıştığım proje. Bu proje aslında **en çok zorlandığım** projelerden biri oldu — kulağa basit gelse de "listed_in" (tür) ve "duration" gibi sütunlardaki kirli stringlerle uğraşmak sandığımdan zor çıktı.
+Pandas practice on the shape of the Netflix titles dataset: multi-value columns, dates stored as strings, and one column holding two different units. 8,800 rows, generated locally by `generate_data.py`.
 
-## Sorduğum sorular
+I want to be straight about what this is. The generator draws country, genre and director uniformly at random, so the rankings the analysis produces are flat noise. Mexico tops the country count at 798 against Turkey's 743 and India's 735, and every director lands between 655 and 718. There are no findings here and I am not going to dress the output up as if there were. What the repo is actually for is the cleaning.
 
-- Netflix daha çok film mi dizi mi ekliyor? Yıllar içinde değişti mi?
-- Hangi ülkelerin içeriği daha çok? Türkiye ne durumda?
-- En aktif yönetmenler kimler?
-- Tür dağılımı nasıl? Birden fazla tür etiketli içerikleri nasıl sayarız?
-- En kısa/en uzun filmler hangileri? Diziler için ortalama sezon sayısı?
+## The parts worth reading
 
-## Bulgular
+`country` and `listed_in` both hold comma-separated lists, so a title tagged with three genres has to count once for each without inflating the total. I split on `", "` and count with `collections.Counter`.
 
-- Netflix son yıllarda **film**'den çok **dizi** eklemeye başlamış (özellikle 2018 sonrası)
-- ABD, Hindistan ve İngiltere üçlüsü içerik üretiminde başı çekiyor — ama **Güney Kore** son yıllarda ciddi yükseliş gösteriyor
-- Türkiye'de üretilen içerik sayısı azımsanmayacak kadar yüksek
-- "International Movies" en yaygın tür etiketi — Netflix'in global stratejisinin yansıması
-- TV Show'ların **%70'inden fazlası sadece 1 sezon** — kısa süreli içerik trendi belirgin
+`date_added` arrives as `"Sep 25, 2021"`. `pd.to_datetime` with `errors="coerce"` turns anything unparseable into `NaT` instead of raising, which is what lets `.dt.year` run over the whole column.
 
-## Neden zorlandım?
+`duration` is `"90 min"` for a film and `"2 Seasons"` for a series. Same column, two units, so any numeric work needs a regex extract and a type filter first. `movie_duration_trend` does this for films.
 
-Birkaç şey vardı:
-
-**1. `listed_in` sütunu** virgülle ayrılmış birden fazla tür içeriyordu: *"Dramas, International Movies, Romantic Movies"*. Bunu `str.split` + `explode` ile parçalamak gerekiyordu ama her başlığı sayım yaparken birden fazla kez saymamak için dikkatli olmak gerekti.
-
-**2. `date_added` sütunu** stringdi (`"September 25, 2021"` gibi) ve bazı satırlarda eksikti. `pd.to_datetime` ile dönüştürürken `errors='coerce'` kullanmayı buradan öğrendim.
-
-**3. `duration` sütunu** filmler için `"90 min"`, diziler için `"2 Seasons"` formatındaydı. İki farklı veri tipini aynı sütunda tutmak kötü tasarım — bunu film/dizi için ayrı sütunlara böldüm.
-
-**4. `country` sütunu** da çoklu değerli: *"United States, Canada"*. Aynı `explode` numarası burada da işe yaradı.
-
-## Kullandığım araçlar
-
-- pandas (esas mücadele alanı — string işlemleri, explode, groupby)
-- matplotlib, seaborn
-
-## Çalıştırmak için
+## Running it
 
 ```bash
 pip install -r requirements.txt
@@ -43,12 +20,8 @@ python src/generate_data.py
 python src/analysis.py
 ```
 
-## Not
+On Windows, set `PYTHONIOENCODING=utf-8` first or the emoji in the print statements will raise `UnicodeEncodeError`.
 
-Bu projeye başlarken "EDA basittir, tabloya bakıp grafik çiziyoruz" diye düşünüyordum. Veriyi temizlemek için harcadığım zaman, asıl analizden **3-4 kat fazlaydı**. Gerçek dünyada veri analistinin zamanının %80'i temizlikte geçiyormuş — sebebini canlı yaşadım.
+To make this a real analysis I'd point it at the actual Kaggle Netflix dataset. The parsing code would carry over unchanged, which is the point of writing it against the column shapes rather than the values. `requirements.txt` lists `wordcloud`, which nothing imports.
 
-Bir de pandas'ta **`explode()`** fonksiyonunu bu projede ilk kez kullandım, hayatımı kurtardı. Liste içeren bir hücreyi otomatik olarak ayrı satırlara açıyor — `listed_in` ve `country` için mükemmel.
-
-## Author
-
-Nisa Kaya — [github.com/nisakayaa](https://github.com/nisakayaa)
+Built with pandas, matplotlib and seaborn.
